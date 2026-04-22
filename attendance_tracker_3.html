@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07071a">
+<title>سجل الدوام</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07071a; --surface:#0f0f2e; --card:#141436; --border:#1e1e50;
+  --accent:#4f8ef7; --accent2:#a78bfa; --green:#22d3a0;
+  --red:#f87171; --yellow:#fbbf24; --text:#e8e8ff; --muted:#6b7280;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.container{max-width:430px;margin:0 auto;padding:0 16px 100px;position:relative}
+
+/* Header */
+.header{text-align:center;padding:32px 0 20px}
+.header-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:28px;box-shadow:0 0 30px rgba(79,142,247,0.3)}
+.header h1{font-size:24px;font-weight:900;background:linear-gradient(135deg,#fff,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* Clock */
+.clock-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden}
+.clock-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.clock-time{font-size:46px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.clock-date{font-size:14px;color:var(--muted);margin-top:6px;font-weight:600}
+.clock-day{font-size:12px;color:var(--accent);margin-top:3px}
+
+/* Punch */
+.punch-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.punch-btn{border:none;border-radius:18px;padding:18px 12px;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform 0.15s;position:relative;overflow:hidden}
+.punch-btn:active{transform:scale(0.95)}
+.punch-btn.check-in{background:linear-gradient(135deg,#065f46,#10b981);color:#fff;box-shadow:0 6px 20px rgba(16,185,129,0.3)}
+.punch-btn.check-out{background:linear-gradient(135deg,#7c1a1a,#f87171);color:#fff;box-shadow:0 6px 20px rgba(248,113,113,0.3)}
+.btn-icon{font-size:26px}
+.btn-label{font-size:14px}
+.btn-time{font-size:12px;opacity:0.8;background:rgba(255,255,255,0.15);padding:2px 8px;border-radius:20px}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Today times */
+.today-times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.time-block{background:var(--surface);border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border)}
+.tb-label{font-size:10px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.tb-value{font-size:20px;font-weight:900;letter-spacing:1px}
+.time-block.in .tb-value{color:var(--green)}
+.time-block.out .tb-value{color:var(--red)}
+.duration-row{margin-top:10px;background:linear-gradient(135deg,rgba(79,142,247,0.1),rgba(167,139,250,0.1));border:1px solid rgba(79,142,247,0.2);border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:space-between}
+.dr-label{font-size:13px;color:var(--muted);font-weight:600}
+.dr-value{font-size:18px;font-weight:900;color:var(--accent)}
+
+/* Countdown */
+.countdown-wrap{margin-top:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:12px;display:none}
+.countdown-wrap.visible{display:block}
+.cd-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cd-label{font-size:12px;color:var(--yellow);font-weight:700}
+.cd-time{font-size:14px;font-weight:900;color:var(--yellow)}
+.cd-bar-bg{background:rgba(255,255,255,0.08);border-radius:4px;height:5px;overflow:hidden}
+.cd-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--yellow));transition:width 1s linear}
+
+/* Week */
+.week-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.stat-box{background:var(--surface);border-radius:12px;padding:12px 8px;text-align:center;border:1px solid var(--border)}
+.sb-num{font-size:22px;font-weight:900;line-height:1;margin-bottom:4px}
+.sb-label{font-size:10px;color:var(--muted);font-weight:600;line-height:1.3}
+.week-bars{display:flex;gap:5px;align-items:flex-end;height:56px;margin-bottom:6px}
+.day-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.day-bar{width:100%;border-radius:5px 5px 0 0;transition:height 0.5s;min-height:3px}
+.day-bar.present{background:linear-gradient(to top,var(--green),rgba(34,211,160,0.3))}
+.day-bar.absent{background:var(--border)}
+.day-bar.today{background:linear-gradient(to top,var(--accent),rgba(79,142,247,0.3));box-shadow:0 0 10px rgba(79,142,247,0.35)}
+.day-label{font-size:9px;color:var(--muted);font-weight:700;text-align:center}
+.day-label.today-lbl{color:var(--accent)}
+
+/* History */
+.history-item{background:var(--surface);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;border:1px solid var(--border);margin-bottom:8px}
+.history-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.history-dot.present{background:var(--green);box-shadow:0 0 7px var(--green)}
+.history-dot.absent{background:var(--muted)}
+.history-dot.partial{background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
+.history-info{flex:1}
+.history-date{font-size:13px;font-weight:700}
+.history-times{font-size:11px;color:var(--muted);margin-top:2px}
+.history-hours{font-size:14px;font-weight:900;color:var(--accent)}
+
+/* Settings */
+.setting-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.setting-label{font-size:13px;font-weight:700}
+.setting-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.setting-input{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;text-align:center;width:90px;outline:none}
+.setting-input:focus{border-color:var(--accent)}
+.setting-input.alert-input{border-color:var(--yellow);color:var(--yellow);width:70px}
+
+/* Summary */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.summary-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center}
+.s-icon{font-size:24px;margin-bottom:6px}
+.s-num{font-size:26px;font-weight:900;line-height:1;margin-bottom:4px}
+.s-label{font-size:11px;color:var(--muted);font-weight:600}
+.month-selector{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:18px}
+.month-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:18px;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.month-label{font-size:15px;font-weight:700;min-width:130px;text-align:center}
+.progress-bar-bg{background:var(--surface);border-radius:6px;height:7px;overflow:hidden;margin-top:8px}
+.progress-bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 0.7s}
+
+/* Tabs */
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,26,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:6px 0 18px;z-index:100}
+.nav-btn{flex:1;background:none;border:none;color:var(--muted);font-family:'Cairo',sans-serif;font-size:10px;font-weight:600;cursor:pointer;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav-icon{font-size:20px}
+.nav-btn.active{color:var(--accent)}
+
+/* Toast */
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 22px;font-size:13px;font-weight:700;color:var(--text);z-index:999;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,0.4)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:var(--green)}
+.toast.error{border-color:var(--red)}
+.toast.info{border-color:var(--accent)}
+
+/* Action buttons */
+.action-btn{width:100%;padding:14px;border:none;border-radius:14px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;transition:transform 0.15s}
+.action-btn:active{transform:scale(0.97)}
+.action-btn.danger{background:linear-gradient(135deg,#7c1a1a,#f87171);color:#fff}
+.action-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.empty-icon{font-size:44px;margin-bottom:10px;opacity:0.35}
+
+/* Save indicator */
+.save-status{font-size:11px;color:var(--green);text-align:center;padding:4px;opacity:0;transition:opacity 0.3s}
+.save-status.visible{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">
+  <span id="toastIcon">✓</span>
+  <span id="toastMsg">تم</span>
+</div>
+
+<div class="container">
+
+  <!-- TAB: الرئيسية -->
+  <div class="tab-content active" id="tab-home">
+    <div class="header">
+      <div class="header-icon">⏱️</div>
+      <h1>سجل الدوام</h1>
+      <p id="headerName">تتبع بصمات الحضور والانصراف</p>
+    </div>
+
+    <div class="clock-card">
+      <div class="clock-time" id="clockTime">00:00:00</div>
+      <div class="clock-date" id="clockDate">--</div>
+      <div class="clock-day" id="clockDay">--</div>
+    </div>
+
+    <div class="punch-row">
+      <button class="punch-btn check-in" onclick="punch('in', event)">
+        <span class="btn-icon">🟢</span>
+        <span class="btn-label">بصمة الدخول</span>
+        <span class="btn-time" id="inTimeDisplay">--:--</span>
+      </button>
+      <button class="punch-btn check-out" onclick="punch('out', event)">
+        <span class="btn-icon">🔴</span>
+        <span class="btn-label">بصمة الخروج</span>
+        <span class="btn-time" id="outTimeDisplay">--:--</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 اليوم</div>
+      <div class="today-times">
+        <div class="time-block in">
+          <div class="tb-label">وقت الدخول</div>
+          <div class="tb-value" id="todayIn">--:--</div>
+        </div>
+        <div class="time-block out">
+          <div class="tb-label">وقت الخروج</div>
+          <div class="tb-value" id="todayOut">--:--</div>
+        </div>
+      </div>
+      <div class="duration-row">
+        <span class="dr-label">⏳ إجمالي ساعات اليوم</span>
+        <span class="dr-value" id="todayHours">0:00</span>
+      </div>
+      <div class="countdown-wrap" id="countdownWrap">
+        <div class="cd-row">
+          <span class="cd-label" id="cdLabel">⏰ التنبيه بعد <span id="alertHoursLabel">6.5</span> ساعة</span>
+          <span class="cd-time" id="cdTime">--:--</span>
+        </div>
+        <div class="cd-bar-bg"><div class="cd-bar-fill" id="cdBarFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 هذا الأسبوع</div>
+      <div class="week-stats">
+        <div class="stat-box">
+          <div class="sb-num" style="color:var(--green)" id="weekDays">0</div>
+          <div class="sb-label">أيام الحضور</div>
+        </div>
+        <div class="stat-box">
+          <div class="sb-num" style="color:var(--accent)" id="weekHours">0</div>
+          <div class="sb-label">إجمالي الساعات</div>
+        </div>
+        <div class="stat-box">
+          <div class="sb-num" style="color:var(--accent2)" id="avgHours">0</div>
+          <div class="sb-label">متوسط يومي</div>
+        </div>
+      </div>
+      <div class="week-bars" id="weekBars"></div>
+      <div style="display:flex;gap:5px" id="weekLabels"></div>
+    </div>
+  </div>
+
+  <!-- TAB: السجل -->
+  <div class="tab-content" id="tab-history">
+    <div style="padding-top:28px">
+      <div class="card-title" style="font-size:16px;color:var(--text);margin-bottom:14px">📋 سجل الحضور</div>
+      <div id="historyList">
+        <div class="empty-state"><div class="empty-icon">📭</div><p>لا يوجد سجلات بعد</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: الملخص -->
+  <div class="tab-content" id="tab-summary">
+    <div style="padding-top:28px">
+      <div class="card-title" style="font-size:16px;color:var(--text);margin-bottom:16px">📈 ملخص الشهر</div>
+      <div class="month-selector">
+        <button class="month-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="month-label" id="monthLabel">--</div>
+        <button class="month-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="s-icon">📆</div>
+          <div class="s-num" style="color:var(--green)" id="sumDays">0</div>
+          <div class="s-label">أيام الحضور</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-icon">⏰</div>
+          <div class="s-num" style="color:var(--accent)" id="sumHours">0</div>
+          <div class="s-label">إجمالي الساعات</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-icon">📊</div>
+          <div class="s-num" style="color:var(--accent2)" id="sumAvg">0</div>
+          <div class="s-label">متوسط يومي</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-icon">🎯</div>
+          <div class="s-num" style="color:var(--yellow)" id="sumRate">0%</div>
+          <div class="s-label">نسبة الحضور</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">نسبة الإنجاز</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+          <span>أيام الحضور الفعلية</span>
+          <span id="progressText">0 / 0 يوم</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: الإعدادات -->
+  <div class="tab-content" id="tab-settings">
+    <div style="padding-top:28px">
+      <div class="card-title" style="font-size:16px;color:var(--text);margin-bottom:14px">⚙️ الإعدادات</div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">الاسم</div></div>
+        <input type="text" class="setting-input" id="settingName" placeholder="اسمك" style="width:120px;text-align:right;font-size:13px" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">وقت الدخول المقرر</div><div class="setting-sub">بداية الدوام الرسمي</div></div>
+        <input type="time" class="setting-input" id="settingInTime" value="08:00" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">وقت الخروج المقرر</div><div class="setting-sub">نهاية الدوام الرسمي</div></div>
+        <input type="time" class="setting-input" id="settingOutTime" value="17:00" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">ساعات العمل اليومية</div><div class="setting-sub">عدد الساعات المطلوبة</div></div>
+        <input type="number" class="setting-input" id="settingDailyHours" value="9" min="1" max="24" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">أيام العمل أسبوعياً</div><div class="setting-sub">عدد أيام الدوام</div></div>
+        <input type="number" class="setting-input" id="settingWorkDays" value="5" min="1" max="7" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="setting-row" style="border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.05)">
+        <div>
+          <div class="setting-label" style="color:var(--yellow)">⏰ وقت تنبيه نهاية الدوام</div>
+          <div class="setting-sub">عدد الساعات قبل التنبيه (مثال: 6.5)</div>
+        </div>
+        <input type="number" class="setting-input alert-input" id="settingAlertHours" value="6.5" min="0.5" max="24" step="0.5" oninput="autoSaveSettings()">
+      </div>
+
+      <div class="save-status" id="saveStatus">✅ تم الحفظ تلقائياً</div>
+
+      <div style="margin-top:16px">
+        <button class="action-btn secondary" onclick="exportData()">📤 تصدير البيانات (CSV)</button>
+        <button class="action-btn danger" onclick="confirmClear()">🗑️ مسح جميع البيانات</button>
+      </div>
+
+      <div style="margin-top:16px;padding:12px;background:var(--surface);border-radius:12px;border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.8">
+          💾 البيانات محفوظة تلقائياً على الجهاز<br>
+          لضمان الحفظ على iPhone افتح من Safari<br>
+          وأضف للشاشة الرئيسية
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('home',this)"><span class="nav-icon">🏠</span>الرئيسية</button>
+  <button class="nav-btn" onclick="switchTab('history',this)"><span class="nav-icon">📋</span>السجل</button>
+  <button class="nav-btn" onclick="switchTab('summary',this)"><span class="nav-icon">📈</span>الملخص</button>
+  <button class="nav-btn" onclick="switchTab('settings',this)"><span class="nav-icon">⚙️</span>الإعدادات</button>
+</div>
+
+<script>
+// ============================================================
+// STORAGE — يستخدم IndexedDB أولاً ثم localStorage كاحتياط
+// ============================================================
+const DB_NAME = 'AttendanceDB';
+const DB_VER  = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (db) { resolve(db); return; }
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('records'))  d.createObjectStore('records',  { keyPath: 'date' });
+      if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings', { keyPath: 'key' });
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror   = () => reject('DB Error');
+  });
+}
+
+async function dbGet(store, key) {
+  try {
+    const d = await openDB();
+    return new Promise((res, rej) => {
+      const tx  = d.transaction(store, 'readonly');
+      const req = tx.objectStore(store).get(key);
+      req.onsuccess = () => res(req.result ? req.result.value : null);
+      req.onerror   = () => rej(null);
+    });
+  } catch { return null; }
+}
+
+async function dbSet(store, key, value) {
+  try {
+    const d = await openDB();
+    return new Promise((res, rej) => {
+      const tx  = d.transaction(store, 'readwrite');
+      tx.objectStore(store).put({ key, value });
+      tx.oncomplete = () => res(true);
+      tx.onerror    = () => rej(false);
+    });
+  } catch { return false; }
+}
+
+async function dbGetAll(store) {
+  try {
+    const d = await openDB();
+    return new Promise((res, rej) => {
+      const tx  = d.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => res(req.result.map(r => r.value));
+      req.onerror   = () => rej([]);
+    });
+  } catch { return []; }
+}
+
+async function dbClear(store) {
+  try {
+    const d = await openDB();
+    return new Promise((res) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).clear();
+      tx.oncomplete = () => res(true);
+    });
+  } catch { return false; }
+}
+
+// ============================================================
+// DATA
+// ============================================================
+let records  = [];
+let settings = { inTime:'08:00', outTime:'17:00', dailyHours:9, workDays:5, alertHours:6.5, name:'' };
+
+const DAYS_AR    = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTHS_AR  = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DAYS_SHORT = ['أح','إث','ثل','أر','خم','جم','سب'];
+let currentMonth = new Date().getMonth();
+let currentYear  = new Date().getFullYear();
+let alertFired   = false;
+let alertDate    = null;
+
+function getDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getTodayRecord() {
+  const key = getDateKey(new Date());
+  return records.find(r => r.date === key) || null;
+}
+
+// ============================================================
+// LOAD & SAVE
+// ============================================================
+// ============================================================
+// COOKIES — أقوى طبقة تخزين على Safari iPhone
+// ============================================================
+function setCookie(name, value, days) {
+  try {
+    const expires = new Date();
+    expires.setFullYear(expires.getFullYear() + (days || 3));
+    const encoded = encodeURIComponent(JSON.stringify(value));
+    // Split into chunks if too large (cookie max ~4KB)
+    const chunkSize = 3000;
+    const chunks = [];
+    for (let i = 0; i < encoded.length; i += chunkSize) {
+      chunks.push(encoded.substring(i, i + chunkSize));
+    }
+    // Save chunk count
+    document.cookie = `${name}_n=${chunks.length};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+    chunks.forEach((chunk, i) => {
+      document.cookie = `${name}_${i}=${chunk};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+    });
+  } catch(e) {}
+}
+
+function getCookie(name) {
+  try {
+    const countMatch = document.cookie.match(new RegExp(`${name}_n=([^;]+)`));
+    if (!countMatch) return null;
+    const count = parseInt(countMatch[1]);
+    let encoded = '';
+    for (let i = 0; i < count; i++) {
+      const m = document.cookie.match(new RegExp(`${name}_${i}=([^;]+)`));
+      if (m) encoded += m[1];
+    }
+    if (!encoded) return null;
+    return JSON.parse(decodeURIComponent(encoded));
+  } catch(e) { return null; }
+}
+
+// ============================================================
+// LOAD & SAVE — ثلاث طبقات: Cookies + IndexedDB + localStorage
+// ============================================================
+async function loadAll() {
+  let loaded = false;
+
+  // طبقة 1: IndexedDB
+  try {
+    const dbRecs = await dbGetAll('records');
+    if (dbRecs && dbRecs.length > 0) {
+      records = dbRecs;
+      loaded = true;
+    }
+  } catch {}
+
+  // طبقة 2: localStorage
+  if (!loaded) {
+    try {
+      const ls = JSON.parse(localStorage.getItem('att_records') || '[]');
+      if (ls.length > 0) { records = ls; loaded = true; }
+    } catch {}
+  }
+
+  // طبقة 3: Cookies (الأقوى على Safari)
+  if (!loaded) {
+    try {
+      const ck = getCookie('att_records');
+      if (ck && ck.length > 0) { records = ck; loaded = true; }
+    } catch {}
+  }
+
+  // Load settings — نفس الترتيب
+  let settingsLoaded = false;
+  try {
+    const dbS = await dbGet('settings', 'main');
+    if (dbS) { settings = { ...settings, ...dbS }; settingsLoaded = true; }
+  } catch {}
+
+  if (!settingsLoaded) {
+    try {
+      const ls = JSON.parse(localStorage.getItem('att_settings') || '{}');
+      if (Object.keys(ls).length > 0) { settings = { ...settings, ...ls }; settingsLoaded = true; }
+    } catch {}
+  }
+
+  if (!settingsLoaded) {
+    try {
+      const ck = getCookie('att_settings');
+      if (ck) { settings = { ...settings, ...ck }; }
+    } catch {}
+  }
+}
+
+async function saveRecords() {
+  // طبقة 1: IndexedDB
+  try {
+    const d = await openDB();
+    const tx = d.transaction('records', 'readwrite');
+    const store = tx.objectStore('records');
+    store.clear();
+    records.forEach(r => store.put({ key: r.date, value: r }));
+  } catch {}
+
+  // طبقة 2: localStorage
+  try { localStorage.setItem('att_records', JSON.stringify(records)); } catch {}
+
+  // طبقة 3: Cookies — الأهم لـ Safari iPhone
+  try { setCookie('att_records', records, 365); } catch {}
+}
+
+async function saveSettings() {
+  // طبقة 1: IndexedDB
+  try { await dbSet('settings', 'main', settings); } catch {}
+
+  // طبقة 2: localStorage
+  try { localStorage.setItem('att_settings', JSON.stringify(settings)); } catch {}
+
+  // طبقة 3: Cookies
+  try { setCookie('att_settings', settings, 365); } catch {}
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('ar-SA', { hour12: false });
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('ar-SA', { year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('clockDay').textContent  = DAYS_AR[now.getDay()];
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============================================================
+// PUNCH
+// ============================================================
+async function punch(type, e) {
+  const now    = new Date();
+  const key    = getDateKey(now);
+  const timeStr = now.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit', hour12:false });
+  const timeMin = now.getHours() * 60 + now.getMinutes();
+
+  let rec = records.find(r => r.date === key);
+
+  if (type === 'in') {
+    if (rec && rec.in) { showToast('⚠️','تم تسجيل الدخول مسبقاً','error'); return; }
+    if (!rec) {
+      rec = { date: key, day: DAYS_AR[now.getDay()], in: null, out: null, inMin: null, outMin: null, hours: 0, inMs: null };
+      records.push(rec);
+    }
+    rec.in    = timeStr;
+    rec.inMin = timeMin;
+    rec.inMs  = now.getTime();
+    showToast('🟢', `تم تسجيل الدخول: ${timeStr}`, 'success');
+    alertFired = false;
+  } else {
+    if (!rec || !rec.in) { showToast('⚠️','سجّل الدخول أولاً','error'); return; }
+    rec.out    = timeStr;
+    rec.outMin = timeMin;
+    let diff = rec.outMin - rec.inMin;
+    if (diff < 0) diff += 1440;
+    rec.hours = +(diff / 60).toFixed(2);
+    showToast('🔴', `تم تسجيل الخروج: ${timeStr}`, 'success');
+  }
+
+  await saveRecords();
+  renderAll();
+}
+
+// ============================================================
+// SETTINGS — حفظ تلقائي فوري
+// ============================================================
+let saveTimer = null;
+function autoSaveSettings() {
+  settings.inTime      = document.getElementById('settingInTime').value;
+  settings.outTime     = document.getElementById('settingOutTime').value;
+  settings.dailyHours  = parseFloat(document.getElementById('settingDailyHours').value) || 9;
+  settings.workDays    = parseInt(document.getElementById('settingWorkDays').value)  || 5;
+  settings.alertHours  = parseFloat(document.getElementById('settingAlertHours').value) || 6.5;
+  settings.name        = document.getElementById('settingName').value;
+
+  // Update alert label live
+  document.getElementById('alertHoursLabel').textContent = settings.alertHours;
+
+  // Update header name
+  if (settings.name) document.getElementById('headerName').textContent = 'مرحباً ' + settings.name;
+
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    await saveSettings();
+    const s = document.getElementById('saveStatus');
+    s.classList.add('visible');
+    setTimeout(() => s.classList.remove('visible'), 2000);
+    alertFired = false; // Reset alert when hours change
+  }, 600);
+}
+
+function loadSettingsUI() {
+  document.getElementById('settingInTime').value     = settings.inTime;
+  document.getElementById('settingOutTime').value    = settings.outTime;
+  document.getElementById('settingDailyHours').value = settings.dailyHours;
+  document.getElementById('settingWorkDays').value   = settings.workDays;
+  document.getElementById('settingAlertHours').value = settings.alertHours;
+  document.getElementById('settingName').value       = settings.name;
+  document.getElementById('alertHoursLabel').textContent = settings.alertHours;
+  if (settings.name) document.getElementById('headerName').textContent = 'مرحباً ' + settings.name;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderAll() {
+  renderToday();
+  renderWeek();
+  renderHistory();
+  loadSettingsUI();
+}
+
+function renderToday() {
+  const rec  = getTodayRecord();
+  const inEl  = document.getElementById('todayIn');
+  const outEl = document.getElementById('todayOut');
+  const hEl   = document.getElementById('todayHours');
+  const inD   = document.getElementById('inTimeDisplay');
+  const outD  = document.getElementById('outTimeDisplay');
+  const cdWrap = document.getElementById('countdownWrap');
+
+  if (rec && rec.in) {
+    inEl.textContent = rec.in;
+    inD.textContent  = rec.in;
+    outEl.textContent = rec.out || '--:--';
+    outD.textContent  = rec.out || '--:--';
+
+    if (rec.out) {
+      const h = Math.floor(rec.hours), m = Math.round((rec.hours - h) * 60);
+      hEl.textContent = `${h}:${String(m).padStart(2,'0')} ساعة`;
+      cdWrap.classList.remove('visible');
+    } else {
+      updateLiveCountdown(rec);
+      cdWrap.classList.add('visible');
+    }
+  } else {
+    inEl.textContent  = '--:--';
+    outEl.textContent = '--:--';
+    inD.textContent   = '--:--';
+    outD.textContent  = '--:--';
+    hEl.textContent   = '0:00';
+    cdWrap.classList.remove('visible');
+  }
+}
+
+function updateLiveCountdown(rec) {
+  const now     = new Date();
+  const nowMin  = now.getHours() * 60 + now.getMinutes();
+  let elapsed   = nowMin - rec.inMin;
+  if (elapsed < 0) elapsed += 1440;
+
+  const h = Math.floor(elapsed / 60), m = elapsed % 60;
+  document.getElementById('todayHours').textContent = `${h}:${String(m).padStart(2,'0')} (جارٍ)`;
+
+  const alertMin = settings.alertHours * 60;
+  const remaining = alertMin - elapsed;
+  const pct = Math.min(elapsed / alertMin * 100, 100);
+  document.getElementById('cdBarFill').style.width = pct + '%';
+
+  if (remaining > 0) {
+    const rh = Math.floor(remaining / 60), rm = Math.floor(remaining % 60);
+    document.getElementById('cdTime').textContent = `متبقي ${rh}:${String(rm).padStart(2,'0')}`;
+  } else {
+    document.getElementById('cdTime').textContent = '✅ اكتمل الوقت';
+    document.getElementById('cdBarFill').style.background = 'var(--red)';
+  }
+}
+
+// Update every minute
+setInterval(() => {
+  const rec = getTodayRecord();
+  if (rec && rec.in && !rec.out) { updateLiveCountdown(rec); checkAlert(); }
+}, 30000);
+
+function renderWeek() {
+  const now  = new Date();
+  const day  = now.getDay();
+  const ws   = new Date(now); ws.setDate(now.getDate() - day);
+  const barsEl   = document.getElementById('weekBars');
+  const labelsEl = document.getElementById('weekLabels');
+  barsEl.innerHTML = ''; labelsEl.innerHTML = '';
+
+  let totalDays = 0, totalHours = 0;
+  const maxH = settings.dailyHours || 9;
+
+  for (let i = 0; i < 7; i++) {
+    const d   = new Date(ws); d.setDate(ws.getDate() + i);
+    const dk  = getDateKey(d);
+    const rec = records.find(r => r.date === dk);
+    const hasData = rec && rec.in;
+    const hrs = rec && rec.hours ? rec.hours : 0;
+    if (hasData) totalDays++;
+    totalHours += hrs;
+
+    const isToday = dk === getDateKey(now);
+    const pct  = Math.min(hrs / maxH, 1);
+    const barH = Math.max(pct * 48, hasData ? 5 : 3);
+    const cls  = isToday ? 'today' : (hasData ? 'present' : 'absent');
+
+    barsEl.innerHTML += `<div class="day-bar-wrap"><div class="day-bar ${cls}" style="height:${barH}px"></div></div>`;
+    labelsEl.innerHTML += `<div style="flex:1;text-align:center"><div class="day-label ${isToday?'today-lbl':''}">${DAYS_SHORT[i]}</div></div>`;
+  }
+
+  document.getElementById('weekDays').textContent  = totalDays;
+  document.getElementById('weekHours').textContent = totalHours.toFixed(1);
+  document.getElementById('avgHours').textContent  = totalDays > 0 ? (totalHours/totalDays).toFixed(1) : '0';
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const sorted = [...records].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 60);
+  if (sorted.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>لا يوجد سجلات بعد<br>ابدأ ببصمة الدخول</p></div>`;
+    return;
+  }
+  list.innerHTML = sorted.map(rec => {
+    const cls   = rec.hours >= settings.dailyHours ? 'present' : (rec.in && !rec.out ? 'partial' : rec.in ? 'partial' : 'absent');
+    const hText = rec.hours ? `${Math.floor(rec.hours)}:${String(Math.round((rec.hours%1)*60)).padStart(2,'0')} س` : (rec.in ? 'جارٍ' : '—');
+    const times = rec.in ? `${rec.in} ← ${rec.out || '...'}` : 'لم يُسجل';
+    const [y,m,d] = rec.date.split('-');
+    return `<div class="history-item">
+      <div class="history-dot ${cls}"></div>
+      <div class="history-info">
+        <div class="history-date">${rec.day||''} — ${d} ${MONTHS_AR[parseInt(m)-1]} ${y}</div>
+        <div class="history-times">${times}</div>
+      </div>
+      <div class="history-hours">${hText}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSummary() {
+  document.getElementById('monthLabel').textContent = `${MONTHS_AR[currentMonth]} ${currentYear}`;
+  const prefix = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+  const monthRecs = records.filter(r => r.date && r.date.startsWith(prefix));
+  const days   = monthRecs.filter(r => r.in).length;
+  const totalH = monthRecs.reduce((s,r) => s + (r.hours||0), 0);
+  const avg    = days > 0 ? totalH/days : 0;
+
+  const dim = new Date(currentYear, currentMonth+1, 0).getDate();
+  let workDays = 0;
+  for (let i = 1; i <= dim; i++) {
+    const dw = new Date(currentYear, currentMonth, i).getDay();
+    if (dw !== 5 && dw !== 6) workDays++;
+  }
+  const rate = workDays > 0 ? Math.round(days/workDays*100) : 0;
+
+  document.getElementById('sumDays').textContent    = days;
+  document.getElementById('sumHours').textContent   = totalH.toFixed(1);
+  document.getElementById('sumAvg').textContent     = avg.toFixed(1);
+  document.getElementById('sumRate').textContent    = rate + '%';
+  document.getElementById('progressText').textContent = `${days} / ${workDays} يوم`;
+  document.getElementById('progressFill').style.width  = rate + '%';
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth < 0)  { currentMonth = 11; currentYear--; }
+  if (currentMonth > 11) { currentMonth = 0;  currentYear++; }
+  renderSummary();
+}
+
+// ============================================================
+// ALERT — تنبيه صوتي واهتزاز
+// ============================================================
+function playAlertSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const playBeep = (freq, start, dur) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = freq; o.type = 'sine';
+      g.gain.setValueAtTime(0, ctx.currentTime + start);
+      g.gain.linearRampToValueAtTime(0.6, ctx.currentTime + start + 0.05);
+      g.gain.linearRampToValueAtTime(0, ctx.currentTime + start + dur);
+      o.start(ctx.currentTime + start);
+      o.stop(ctx.currentTime + start + dur + 0.1);
+    };
+    playBeep(880, 0, 0.25); playBeep(880, 0.35, 0.25); playBeep(1100, 0.7, 0.45);
+  } catch(e) {}
+}
+
+function showAlertModal() {
+  const existing = document.getElementById('alertModal');
+  if (existing) existing.remove();
+  const rec    = getTodayRecord();
+  const inTime = rec ? rec.in : '--:--';
+  const modal  = document.createElement('div');
+  modal.id = 'alertModal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.87);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(10px)';
+  modal.innerHTML = `
+    <div style="background:#141436;border:2px solid #fbbf24;border-radius:22px;padding:30px 22px;text-align:center;max-width:310px;width:100%">
+      <div style="font-size:56px;margin-bottom:14px">⏰</div>
+      <div style="font-size:20px;font-weight:900;color:#fbbf24;margin-bottom:6px">انتهى وقت الدوام!</div>
+      <div style="font-size:13px;color:#9ca3af;margin-bottom:4px">دخلت الساعة: <strong style="color:#e8e8ff">${inTime}</strong></div>
+      <div style="font-size:12px;color:#9ca3af;margin-bottom:22px">مرّت ${settings.alertHours} ساعة من العمل</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button onclick="punch('out',null);document.getElementById('alertModal').remove()" style="padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#7c1a1a,#f87171);color:#fff;font-family:Cairo,sans-serif;font-size:13px;font-weight:700;cursor:pointer">بصمة الخروج</button>
+        <button onclick="document.getElementById('alertModal').remove()" style="padding:12px;border:1px solid #1e1e50;border-radius:12px;background:#0f0f2e;color:#e8e8ff;font-family:Cairo,sans-serif;font-size:13px;font-weight:700;cursor:pointer">استمرار</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+function checkAlert() {
+  const rec   = getTodayRecord();
+  const today = getDateKey(new Date());
+  if (alertDate !== today) { alertFired = false; alertDate = today; }
+  if (!rec || !rec.in || rec.out || alertFired) return;
+
+  const now    = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let elapsed  = nowMin - rec.inMin;
+  if (elapsed < 0) elapsed += 1440;
+
+  if (elapsed >= settings.alertHours * 60) {
+    alertFired = true;
+    playAlertSound();
+    if (navigator.vibrate) navigator.vibrate([400,150,400,150,800]);
+    showAlertModal();
+    showToast('⏰', `انتهت ${settings.alertHours} ساعة من الدوام!`, 'info');
+  }
+}
+
+setInterval(checkAlert, 30000);
+checkAlert();
+
+// ============================================================
+// TABS & TOAST & UTILS
+// ============================================================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'summary') renderSummary();
+}
+
+let toastTimer;
+function showToast(icon, msg, type) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent  = msg;
+  t.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function exportData() {
+  const rows = ['التاريخ,اليوم,وقت الدخول,وقت الخروج,الساعات'];
+  [...records].sort((a,b) => a.date.localeCompare(b.date)).forEach(r => {
+    rows.push(`${r.date},${r.day||''},${r.in||''},${r.out||''},${r.hours||0}`);
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `سجل_الدوام_${getDateKey(new Date())}.csv`;
+  a.click();
+  showToast('📤','تم تصدير البيانات','info');
+}
+
+async function confirmClear() {
+  if (confirm('هل أنت متأكد من مسح جميع البيانات؟ لا يمكن التراجع.')) {
+    records = [];
+    await dbClear('records');
+    try { localStorage.removeItem('att_records'); } catch {}
+    renderAll();
+    showToast('🗑️','تم مسح جميع البيانات','error');
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+// حفظ فوري عند إغلاق الصفحة
+window.addEventListener('beforeunload', () => {
+  try { localStorage.setItem('att_records', JSON.stringify(records)); } catch {}
+  try { setCookie('att_records', records, 365); } catch {}
+  try { localStorage.setItem('att_settings', JSON.stringify(settings)); } catch {}
+  try { setCookie('att_settings', settings, 365); } catch {}
+});
+
+// حفظ عند إخفاء الصفحة (iPhone)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    try { localStorage.setItem('att_records', JSON.stringify(records)); } catch {}
+    try { setCookie('att_records', records, 365); } catch {}
+  }
+});
+
+(async () => {
+  await loadAll();
+  renderAll();
+  checkAlert();
+})();
+</script>
+</body>
+</html>
